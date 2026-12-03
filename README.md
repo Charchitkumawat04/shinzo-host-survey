@@ -1,16 +1,16 @@
-# Shinzo testnet: host survey, 3 December 2026
+# shinzo-host-survey
 
-One script. It asks every host in the Shinzo host registry the same question and prints what came back.
-Nothing is written anywhere. Public endpoints only. Standard-library Python, no install.
+Asks every host in the Shinzo testnet registry the same question and prints what came back. Ran it on 3 Dec 2026 while
+integrating Shinzo as the only reader for a lending app. Read-only, public endpoints, stdlib python, nothing to install.
 
-## If you read one thing
+## Summary
 
 - 41 hosts are in the registry. 12 answer. 29 do not (7 of the 29 look like test entries: `*.example`, `*.trycloudflare.com`; a client reading the registry cannot tell them from real hosts).
 - 10 of the 12 are at the chain head. Every one of them has 4 signatures per block, from 4 registered Generators, 4 different operators. Good.
 - 2 of the 12 answer normally but are 13 days and 16 days behind the head. They return no error and no range. A client cannot tell.
 - The chain REST route for Generators (`:1317/shinzohub/generators`) says `Not Implemented`. Only `registration.shinzo.network/api/shinzohub/generators` has the list.
 
-## Run it (30 seconds)
+## Run
 
 ```
 python3 host_survey.py
@@ -18,7 +18,7 @@ python3 host_survey.py
 
 Output is one line per host: how many blocks behind the head, signatures per block, distinct signers, how many of those signers are registered, how many distinct operators, response time.
 
-## The four calls it makes
+## What it calls
 
 1. Host list: `curl http://testnet.shinzo.network:1317/shinzonetwork/host/v1/hosts?pagination.limit=500`
 2. Generator list: `curl https://registration.shinzo.network/api/shinzohub/generators?page=1&limit=500`
@@ -44,7 +44,7 @@ Example from today, host `51.178.74.112`:
 | `03b277b72d…7e9a6a` | yes | `shinzo1wje6wjmcj3hmzf5s93eneap9m4k94jglpy32mx` |
 | `03da66edac…14fc10` | yes | `shinzo1p2a4a358uan8xprrmf8h0g86njkhe5gm8y3h25` |
 
-## All 12 hosts that answered
+## Hosts that answered
 
 Ethereum head at the time: 26,551,153 (block times ≈ 12 s, so 7,200 blocks ≈ 1 day).
 "sigs per block" is counted on the host's newest block, which may still be collecting signatures; "distinct signers" and "registered" are counted over the latest 200 rows. A negative "blocks behind" means the host was a block ahead of the public RPC used for the head.
@@ -68,7 +68,7 @@ Reading the two stale rows:
 - `https://shinzo-host.stakeme.pro/api/v0/graphql`: newest block 26,455,378, 13 days old. 1 signature per block. 1 distinct signer, 0 registered. The response looks like any healthy host's.
 - `http://144.91.80.150:443/api/v0/graphql`: newest block 26,436,942, 16 days old. 1 signature per block. 4 distinct signers, 4 registered. The response looks like any healthy host's.
 
-## The 29 that did not answer
+## Hosts that did not answer
 
 `URLError` = connection refused, DNS failure or no answer within 12 s. `HTTPError` = answered with a non-200 status. `TimeoutError` = no answer within 12 s.
 
@@ -106,21 +106,21 @@ Reading the two stale rows:
 
 7 of these look like test entries (`*.example` domains, `*.trycloudflare.com` tunnels). The registry still serves them to clients as if they were hosts; a client has no field to filter them out.
 
-## Why this matters for anyone reading through the registry
+## Why it matters
 
 Pick a host at random from the registry: 29 in 41 does not answer (including 7 apparent test entries the client cannot distinguish). Of the ones that answer, 2 in 12 is weeks old and does not say so.
 A client that trusts the registry and checks signatures still ends up with stale data, because the signatures are valid, just old.
 
-## What would fix it
+## Suggestions
 
 1. Registry: a liveness check before listing, and a `head` (newest block) field per host. Prune placeholder entries.
 2. Hosts: return an error, or state the range held, for blocks outside it. Verified today on `51.178.74.112`: asking for block 20,000,000 (far outside the ~1,000-block window) returns `{"data":{"Ethereum__Mainnet__Block":[]}}` with HTTP 200. Same shape as "no activity".
 3. Chain REST: implement `/shinzohub/generators`, or document the website API as the public route.
 
-## Limits of this survey
+## Notes
 
 - One sample per host at one moment. Re-run before quoting.
 - A signer whose key was rotated before registration shows as unregistered.
 - The head comes from one public RPC; a few blocks of jitter is normal (negative "behind" means the host was ahead of that RPC).
 
-Raw results: `results/host_survey_2026-12-03.json`. MIT licence.
+Raw results in `results/`. MIT.
