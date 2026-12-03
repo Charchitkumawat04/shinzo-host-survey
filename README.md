@@ -5,7 +5,7 @@ Nothing is written anywhere. Public endpoints only. Standard-library Python, no 
 
 ## If you read one thing
 
-- 41 hosts are in the registry. 12 answer. 29 do not.
+- 41 hosts are in the registry. 12 answer. 29 do not (7 of the 29 look like test entries: `*.example`, `*.trycloudflare.com`; a client reading the registry cannot tell them from real hosts).
 - 10 of the 12 are at the chain head. Every one of them has 4 signatures per block, from 4 registered Generators, 4 different operators. Good.
 - 2 of the 12 answer normally but are 13 days and 16 days behind the head. They return no error and no range. A client cannot tell.
 - The chain REST route for Generators (`:1317/shinzohub/generators`) says `Not Implemented`. Only `registration.shinzo.network/api/shinzohub/generators` has the list.
@@ -75,7 +75,7 @@ Reading the two stale rows:
 | host | what happened |
 |---|---|
 | http://34.66.172.230/api/v0/graphql | URLError |
-| https://fat-upgrades-motor-speakers.trycloudflare.com/api/v0/graphql | URLError |
+| https://fat-upgrades-motor-speakers.trycloudflare.com/api/v0/graphql | URLError, looks like a test entry |
 | http://167.86.76.130:8080/api/v0/graphql | URLError |
 | http://34.63.186.249/api/v0/graphql | URLError |
 | http://104.197.95.122/api/v0/graphql | URLError |
@@ -86,29 +86,29 @@ Reading the two stale rows:
 | http://104.197.95.122:9181/api/v0/graphql | URLError |
 | http://34.63.186.249:9181/api/v0/graphql | URLError |
 | http://136.112.224.56:9182/api/v0/graphql | URLError |
-| https://ibc-test-host2.example/graphql | URLError |
-| https://constraint-mills-price-tried.trycloudflare.com/api/v0/graphql | URLError |
+| https://ibc-test-host2.example/graphql | URLError, looks like a test entry |
+| https://constraint-mills-price-tried.trycloudflare.com/api/v0/graphql | URLError, looks like a test entry |
 | http://149.50.105.169/api/v0/graphql | URLError |
-| https://e2e-host-v2.example/graphql | URLError |
+| https://e2e-host-v2.example/graphql | URLError, looks like a test entry |
 | http://168.119.73.186:8080/api/v0/graphql | HTTPError |
 | http://157.90.179.171:9281/api/v0/graphql | URLError |
 | http://185.100.10.189:9281/api/v0/graphql | URLError |
 | http://89.106.4.7:8080/api/v0/graphql | HTTPError |
 | http://173.234.17.143:9181/api/v0/graphql | URLError |
-| https://solving-zus-down-lucia.trycloudflare.com/api/v0/graphql | URLError |
+| https://solving-zus-down-lucia.trycloudflare.com/api/v0/graphql | URLError, looks like a test entry |
 | http://85.10.210.92:8080/api/v0/graphql | HTTPError |
 | http://173.234.17.143:9181/api/v0/graphql | URLError |
 | http://93.159.134.155:8090/api/v0/graphql | TimeoutError |
 | https://a.shinzo.test.rocklogic.at/api/v0/graphql | URLError |
 | http://167.86.76.130:8080/api/v0/graphql | URLError |
-| https://regtest.example/graphql | URLError |
-| https://toll-head-kenny-publication.trycloudflare.com/api/v0/graphql | URLError |
+| https://regtest.example/graphql | URLError, looks like a test entry |
+| https://toll-head-kenny-publication.trycloudflare.com/api/v0/graphql | URLError, looks like a test entry |
 
-Several are placeholders (`*.example`, `*.trycloudflare.com`). They are still served to clients by the registry.
+7 of these look like test entries (`*.example` domains, `*.trycloudflare.com` tunnels). The registry still serves them to clients as if they were hosts; a client has no field to filter them out.
 
 ## Why this matters for anyone reading through the registry
 
-Pick a host at random from the registry: 29 in 41 is dead. Of the ones that answer, 2 in 12 is weeks old and does not say so.
+Pick a host at random from the registry: 29 in 41 does not answer (including 7 apparent test entries the client cannot distinguish). Of the ones that answer, 2 in 12 is weeks old and does not say so.
 A client that trusts the registry and checks signatures still ends up with stale data, because the signatures are valid, just old.
 
 ## What would fix it
