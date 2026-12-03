@@ -8,7 +8,6 @@ integrating Shinzo as the only reader for a lending app. Read-only, public endpo
 - 41 hosts are in the registry. 12 answer. 29 do not (7 of the 29 look like test entries: `*.example`, `*.trycloudflare.com`; a client reading the registry cannot tell them from real hosts).
 - 10 of the 12 are at the chain head. Every one of them has 4 signatures per block, from 4 registered Generators, 4 different operators. Good.
 - 2 of the 12 answer normally but are 13 days and 16 days behind the head. They return no error and no range. A client cannot tell.
-- The chain REST route for Generators (`:1317/shinzohub/generators`) says `Not Implemented`. Only `registration.shinzo.network/api/shinzohub/generators` has the list.
 
 ## Run
 
@@ -21,7 +20,7 @@ Output is one line per host: how many blocks behind the head, signatures per blo
 ## What it calls
 
 1. Host list: `curl http://testnet.shinzo.network:1317/shinzonetwork/host/v1/hosts?pagination.limit=500`
-2. Generator list: `curl https://registration.shinzo.network/api/shinzohub/generators?page=1&limit=500`
+2. Generator (indexer) list: `curl http://testnet.shinzo.network:1317/shinzonetwork/indexer/v1/indexers?pagination.limit=500` (the same list is served over https at `registration.shinzo.network/api/shinzohub/generators`)
 3. Ethereum head: `eth_blockNumber` on `https://ethereum-rpc.publicnode.com`
 4. Each host, same GraphQL query:
 
@@ -115,7 +114,7 @@ A client that trusts the registry and checks signatures still ends up with stale
 
 1. Registry: a liveness check before listing, and a `head` (newest block) field per host. Prune placeholder entries.
 2. Hosts: return an error, or state the range held, for blocks outside it. Verified today on `51.178.74.112`: asking for block 20,000,000 (far outside the ~1,000-block window) returns `{"data":{"Ethereum__Mainnet__Block":[]}}` with HTTP 200. Same shape as "no activity".
-3. Chain REST: implement `/shinzohub/generators`, or document the website API as the public route.
+3. Serve the registry over https (today the chain REST is plain http on :1317; the registration app proxies it over https).
 
 ## Notes
 

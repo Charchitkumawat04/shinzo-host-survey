@@ -15,7 +15,8 @@ import time
 import urllib.request
 
 REGISTRY = "http://testnet.shinzo.network:1317/shinzonetwork/host/v1/hosts?pagination.limit=500"
-GENERATORS = "https://registration.shinzo.network/api/shinzohub/generators?page=1&limit=500"
+GENERATORS = "http://testnet.shinzo.network:1317/shinzonetwork/indexer/v1/indexers?pagination.limit=500"   # documented route
+GENERATORS_WEB = "https://registration.shinzo.network/api/shinzohub/generators?page=1&limit=500"       # same list, https
 ETH_RPC = "https://ethereum-rpc.publicnode.com"
 QUERY = '{"query":"{ Ethereum__Mainnet__BlockSignature(limit: 200, order: {blockNumber: DESC}) { blockNumber signatureIdentity } }"}'
 ALPH = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
@@ -40,13 +41,17 @@ def get(url: str, data: bytes | None = None, timeout: int = 15):
 
 def main() -> int:
     hosts = get(REGISTRY)["hosts"]
-    gens = get(GENERATORS)["generators"]
+    try:
+        gens = get(GENERATORS)["indexers"]
+    except Exception:
+        gens = get(GENERATORS_WEB)["generators"]
     reg: dict[str, dict] = {}
     for g in gens:
         if str(g.get("did", "")).startswith("did:key:z"):
             reg[b58d(g["did"][9:])[2:].hex()] = g          # multicodec 0xe701 = secp256k1-pub, then the 33-byte key
         try:
-            reg[base64.b64decode(g["validatorPublicKey"]).decode().lower().removeprefix("0x")] = g
+            vk = g.get("validatorPublicKey") or g.get("validator_pubkey") or ""
+            reg[base64.b64decode(vk).decode().lower().removeprefix("0x")] = g
         except Exception:
             pass
     head = int(get(ETH_RPC, b'{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}')["result"], 16)
@@ -62,7 +67,7 @@ def main() -> int:
             regd = {s for s in signers if s in reg}
             return {"host": url, "status": "ok", "newest": newest, "behind": head - newest,
                     "sigs_per_block": sum(1 for x in rows if x["blockNumber"] == newest), "signers": len(signers),
-                    "registered_signers": len(regd), "operators": len({reg[s]["operatorAddress"] for s in regd}),
+                    "registered_signers": len(regd), "operators": len({reg[s].get("operatorAddress") or reg[s].get("operator_address") for s in regd}),
                     "ms": int((time.time() - t0) * 1000), "signer_ids": sorted(signers)}
         except Exception as e:
             return {"host": url, "status": f"error: {type(e).__name__}"}
