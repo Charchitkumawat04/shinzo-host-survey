@@ -121,5 +121,3 @@ A client that trusts the registry and checks signatures still ends up with stale
 - One sample per host at one moment. Re-run before quoting.
 - A signer whose key was rotated before registration shows as unregistered.
 - The head comes from one public RPC; a few blocks of jitter is normal (negative "behind" means the host was ahead of that RPC).
-
-Raw results in `results/`. MIT.
